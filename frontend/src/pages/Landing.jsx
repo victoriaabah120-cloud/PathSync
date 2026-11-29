@@ -4,6 +4,7 @@ import LandingNav, { scrollToId } from "../components/landing/LandingNav.jsx";
 import HeroScene from "../components/landing/HeroScene.jsx";
 import ParticleField from "../components/landing/ParticleField.jsx";
 import Quotes from "../components/landing/Quotes.jsx";
+import Solutions from "../components/landing/Solutions.jsx";
 import Reveal from "../components/landing/Reveal.jsx";
 import "../landing.css";
 
@@ -59,16 +60,16 @@ const POSSIBILITY_STEPS = [
 ];
 
 const VALUES = [
-  { icon: "lightbulb", title: "Innovation", text: "Embrace new ideas and possibilities." },
-  { icon: "trending_up", title: "Growth", text: "Keep learning, improving and developing." },
-  { icon: "groups", title: "Collaboration", text: "Make meaningful connections and share knowledge." },
-  { icon: "explore", title: "Opportunity", text: "Discover new ways to develop your potential." },
-  { icon: "workspace_premium", title: "Excellence", text: "Strive to make every achievement meaningful." },
+  { icon: "school", title: "Practical educational technology", text: "Tools built for the way schools and students actually work." },
+  { icon: "auto_awesome", title: "Intelligent automation", text: "Calculations, compilation and extraction handled for you." },
+  { icon: "bolt", title: "Simplified academic processes", text: "Fewer forms and steps from the register to the report card." },
+  { icon: "verified", title: "Tools designed for real educational needs", text: "Built around real registers, score sheets and result days." },
+  { icon: "groups", title: "For schools and university students", text: "One platform serving the wider education community." },
 ];
-
 const FOOTER_LINKS = [
   { id: "top", label: "Home" },
   { id: "vision", label: "Discover" },
+  { id: "solutions", label: "Solutions" },
   { id: "features", label: "Features" },
   { id: "about", label: "About" },
 ];
@@ -122,39 +123,40 @@ export default function Landing() {
           <div className="psl-wrap psl-hero__grid">
             <div>
               <Reveal as="h1" id="psl-hero-title" className="psl-h1">
-                YOUR POTENTIAL
+                EMPOWERING EDUCATION
                 <br />
-                <span className="psl-grad">HAS NO LIMITS.</span>
+                <span className="psl-grad">THROUGH SMARTER TECHNOLOGY.</span>
               </Reveal>
 
               <Reveal as="p" className="psl-hero__sub" delay={90}>
-                Your Journey. Your Growth. Your Future.
+                For schools, university students and the wider education community.
               </Reveal>
 
               <Reveal as="p" className="psl-hero__desc" delay={150}>
-                PathSync is a connected digital environment designed to empower learning, simplify collaboration,
-                encourage innovation and transform ambitious ideas into meaningful achievements.
+                From simplifying school result management to helping university students develop academic projects,
+                PathSync brings intelligent educational tools together to make academic work easier, smarter and more
+                efficient.
               </Reveal>
 
               <Reveal className="psl-hero__cta" delay={210}>
-                <Link className="psl-btn psl-btn--primary" to={SIGNUP}>
+                <button type="button" className="psl-btn psl-btn--primary" onClick={() => scrollToId("solutions")}>
+                  Explore Our Solutions
+                  <span className="material-symbols-outlined" style={{ fontSize: 19 }}>
+                    south
+                  </span>
+                </button>
+                <Link className="psl-btn psl-btn--ghost" to={SIGNUP}>
                   Get Started
                   <span className="material-symbols-outlined" style={{ fontSize: 19 }}>
                     arrow_forward
                   </span>
                 </Link>
-                <button type="button" className="psl-btn psl-btn--ghost" onClick={() => scrollToId("vision")}>
-                  Explore PathSync
-                  <span className="material-symbols-outlined" style={{ fontSize: 19 }}>
-                    south
-                  </span>
-                </button>
               </Reveal>
 
               <Reveal className="psl-hero__chips" delay={270}>
                 <span className="psl-chip">
-                  <span className="material-symbols-outlined">route</span>
-                  Guided career paths
+                  <span className="material-symbols-outlined">table_chart</span>
+                  School result compiler
                 </span>
                 <span className="psl-chip">
                   <span className="material-symbols-outlined">auto_awesome</span>
@@ -172,6 +174,8 @@ export default function Landing() {
             </Reveal>
           </div>
         </section>
+
+        <Solutions />
 
         {/* ---------- A. vision ---------- */}
         <section className="psl-section" id="vision" aria-labelledby="psl-vision-title">

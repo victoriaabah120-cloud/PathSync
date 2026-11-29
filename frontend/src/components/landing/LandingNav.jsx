@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 const LINKS = [
   { id: "top", label: "Home" },
   { id: "vision", label: "Discover" },
+  { id: "solutions", label: "Solutions" },
   { id: "features", label: "Features" },
   { id: "about", label: "About" },
 ];
@@ -51,7 +52,7 @@ export default function LandingNav() {
 
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return undefined;
-    const sections = ["vision", "features", "about"]
+    const sections = ["vision", "solutions", "features", "about"]
       .map((id) => document.getElementById(id))
       .filter(Boolean);
     if (!sections.length) return undefined;
