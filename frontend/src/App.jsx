@@ -23,6 +23,7 @@ import Certificates from "./pages/Certificates.jsx";
 import Coach from "./pages/Coach.jsx";
 import Profile from "./pages/Profile.jsx";
 import SchoolGate from "./pages/school/SchoolGate.jsx";
+import TeacherSetup from "./pages/school/TeacherSetup.jsx";
 import AdminOverview from "./pages/school/AdminOverview.jsx";
 import ScoreEntry from "./pages/school/ScoreEntry.jsx";
 import TeacherDashboard from "./pages/school/TeacherDashboard.jsx";
@@ -101,6 +102,7 @@ export default function App() {
             <Route path="/school" element={<SchoolGate />} />
             <Route path="/school/admin" element={<AdminOverview />} />
             <Route path="/school/teacher" element={<TeacherDashboard />} />
+            <Route path="/school/teacher/setup" element={<TeacherSetup />} />
             <Route path="/school/compiler" element={<CompilerOverview />} />
             <Route path="/school/compile/:classId" element={<Compilation />} />
             <Route path="/school/approvals" element={<Approvals />} />

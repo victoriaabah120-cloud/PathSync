@@ -245,14 +245,14 @@ export default function TeacherDashboard() {
           title="Nothing assigned yet"
           action={
             <Link
-              to="/school/compiler"
-              className="h-10 px-space-md rounded-xl border border-outline-variant font-label-sm text-label-sm text-on-surface flex items-center"
+              to="/school/teacher/setup"
+              className="h-10 px-space-md rounded-xl bg-secondary font-label-sm text-label-sm text-on-secondary flex items-center"
             >
-              Open the academic overview
+              Choose what I teach
             </Link>
           }
         >
-          Ask your school administrator to assign you a subject or a form class for this session.
+          Tell us which subjects and classes you teach. Your administrator approves them, then your score sheets appear here.
         </EmptyState>
       )}
 

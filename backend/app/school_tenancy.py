@@ -54,6 +54,46 @@ def rows(query) -> list[dict]:
     return query.execute().data or []
 
 
+def claim_pending_membership(db, user) -> dict | None:
+    """Attach an account to a school that added its email before it signed up.
+
+    An administrator adds a teacher by name and email, which leaves a member row with
+    that email, no user_id and status invited. The first time that email signs in, the
+    row is completed here, so no invite code ever changes hands.
+    """
+    email = str(getattr(user, "email", "") or "").strip().lower()
+    if not email:
+        return None
+    pending = first_row(
+        db.table("src_school_members")
+        .select("*")
+        .eq("invited_email", email)
+        .is_("user_id", "null")
+        .eq("status", "invited")
+        .order("created_at")
+        .limit(1)
+    )
+    if not pending:
+        return None
+    try:
+        return first_row(
+            db.table("src_school_members")
+            .update(
+                {
+                    "user_id": user.id,
+                    "status": "active",
+                    "activated_at": datetime.now(timezone.utc).isoformat(),
+                    "invite_code": None,
+                }
+            )
+            .eq("id", pending["id"])
+            .execute()
+            .data
+        )
+    except Exception:  # a racing sign-in already claimed it; fall through to lookup
+        return None
+
+
 def membership_for(db, user_id: str, school_id: str | None = None) -> dict | None:
     query = db.table("src_school_members").select("*").eq("user_id", user_id).eq("status", "active")
     if school_id:
@@ -129,7 +169,7 @@ def active_student_count(db, school_id: str) -> int:
 
 def get_school_context(user=Depends(get_current_user)) -> SchoolContext:
     db = get_supabase()
-    member = membership_for(db, user.id)
+    member = membership_for(db, user.id) or claim_pending_membership(db, user)
     if not member:
         raise HTTPException(status_code=403, detail="You are not part of a school yet.")
     school = first_row(db.table("src_schools").select("*").eq("id", member["school_id"]).limit(1))

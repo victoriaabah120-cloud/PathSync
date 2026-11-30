@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 
 from .config import PRODUCTION_FRONTEND_URL, settings
 from .routers import (
+    school_claims,
     assessment,
     certificates,
     coach,

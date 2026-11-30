@@ -507,11 +507,12 @@ def create_teacher(body: TeacherCreate, ctx: SchoolContext = Depends(require_adm
         if len(found) != len(subject_ids):
             raise HTTPException(status_code=404, detail="One of those subjects is not in this school.")
 
-    code = (existing or {}).get("invite_code") or secrets.token_urlsafe(9)
+    # No invite code any more: the account attaches itself when that email signs up.
+    code = None
     if existing:
         member = _one(
             db.table("src_school_members")
-            .update({"invited_email": email, "status": "invited", "invite_code": code, "full_name": body.full_name.strip()})
+            .update({"invited_email": email, "status": "invited", "invite_code": None, "full_name": body.full_name.strip()})
             .eq("id", existing["id"])
             .execute()
             .data
@@ -534,12 +535,15 @@ def create_teacher(body: TeacherCreate, ctx: SchoolContext = Depends(require_adm
             .data
         )
 
+    # A teacher can be added before the school has a session; the session is only
+    # needed when there are responsibilities to record.
     wanted = [
         {"class_id": class_id, "subject_id": subject_id, "kind": "subject"}
         for class_id in class_ids
         for subject_id in subject_ids
     ] + [{"class_id": class_id, "subject_id": None, "kind": "form"} for class_id in form_ids]
 
+    session_id = body.session_id or (active_session(db, ctx.school_id)["id"] if wanted else None)
     have = rows(db.table("src_assignments").select("*").eq("school_id", ctx.school_id).eq("member_id", member["id"]))
     seen = {(a["class_id"], a.get("subject_id"), a["kind"]) for a in have}
     created = []
@@ -552,7 +556,7 @@ def create_teacher(body: TeacherCreate, ctx: SchoolContext = Depends(require_adm
                 .insert(
                     {
                         "school_id": ctx.school_id,
-                        "session_id": body.session_id,
+                        "session_id": session_id,
                         "member_id": member["id"],
                         "class_id": item["class_id"],
                         "subject_id": item["subject_id"],
@@ -563,7 +567,7 @@ def create_teacher(body: TeacherCreate, ctx: SchoolContext = Depends(require_adm
                 .data
             )
         )
-    return {"member": member, "invite_code": code, "assignments": created, "responsibilities": len(created) + len(have)}
+    return {"member": member, "assignments": created, "responsibilities": len(created) + len(have)}
 
 
 @router.get("/schools/me/teachers")

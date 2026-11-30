@@ -36,6 +36,10 @@ export const createTerm = (body) => post("/schools/me/terms", body);
 export const listClasses = () => get("/schools/me/classes");
 export const createClass = (body) => post("/schools/me/classes", body);
 export const listSubjects = () => get("/schools/me/subjects");
+export const getClaimOptions = () => get("/schools/me/teacher/claim-options");
+export const submitClaims = (body) => post("/schools/me/teacher/claims", body);
+export const listClaims = () => get("/schools/me/claims");
+export const decideClaims = (body) => post("/schools/me/claims/decide", body);
 export const getSubjectLibrary = (query = "") =>
   get("/schools/subject-library", query ? { query } : undefined);
 export const createSubject = (body) => post("/schools/me/subjects", body);

@@ -101,10 +101,26 @@ class TeacherCreate(BaseModel):
     full_name: str = Field(min_length=2, max_length=120)
     email: str = Field(min_length=3, max_length=160, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     phone: str = Field(default="", max_length=40)
-    session_id: str
+    session_id: str = ""
     class_ids: list[str] = Field(default_factory=list, max_length=20)
     subject_ids: list[str] = Field(default_factory=list, max_length=30)
     form_class_ids: list[str] = Field(default_factory=list, max_length=10)
+
+
+class ClaimItem(BaseModel):
+    class_id: str
+    subject_id: str | None = None
+    kind: str = Field(default="subject", pattern="^(subject|form)$")
+
+
+class TeacherClaimCreate(BaseModel):
+    session_id: str
+    claims: list[ClaimItem] = Field(min_length=1, max_length=60)
+
+
+class ClaimDecision(BaseModel):
+    claim_ids: list[str] = Field(min_length=1, max_length=60)
+    decision: str = Field(pattern="^(approve|decline)$")
 
 
 class TeacherInvite(BaseModel):

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import TeacherPanel from "../../components/school/TeacherPanel.jsx";
 import Loader from "../../components/Loader.jsx";
 import {
   SectionCard,
@@ -17,6 +18,8 @@ import {
   createSubject,
   getSubjectLibrary,
   createTeacher,
+  decideClaims,
+  listClaims,
   createTerm,
   inviteTeacher,
   listClasses,
@@ -76,18 +79,20 @@ export default function Manage() {
   const [teachers, setTeachers] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [terms, setTerms] = useState([]);
+  const [claims, setClaims] = useState({ groups: [], pending_teachers: [] });
 
   const load = useCallback(async () => {
     setLoading(true);
     setLoadError("");
     try {
-      const [cls, stu, sub, tea, ses, trm] = await Promise.all([
+      const [cls, stu, sub, tea, ses, trm, clm] = await Promise.all([
         listClasses().catch(() => null),
         listStudents().catch(() => null),
         listSubjects().catch(() => null),
         listTeachers().catch(() => null),
         listSessions().catch(() => null),
         listTerms().catch(() => null),
+        listClaims().catch(() => null),
       ]);
       setClasses(listOf(cls, "classes"));
       setStudents(listOf(stu, "students"));
@@ -95,6 +100,7 @@ export default function Manage() {
       setTeachers(listOf(tea, "teachers"));
       setSessions(listOf(ses, "sessions"));
       setTerms(listOf(trm, "terms"));
+      setClaims(clm && !Array.isArray(clm) ? clm : { groups: [], pending_teachers: [] });
     } catch (error) {
       setLoadError(error.message || "The school records could not be loaded.");
     } finally {
@@ -174,14 +180,16 @@ export default function Manage() {
         />
       )}
       {tab === "teachers" && (
-        <TeachersTab
+        <TeacherPanel
           teachers={teachers}
-          classes={classes}
-          subjects={subjects}
-          sessionId={(sessions.find((item) => item.is_current) || sessions[0] || {}).id}
+          claims={claims}
           busy={busy}
-          onCreate={(body) => run("teacher", () => createTeacher(body), "Teacher saved with their classes and subjects.")}
-          onInvite={(email, name) => run("invite", () => inviteTeacher(email, name), "Invitation sent.")}
+          onCreate={(body) => run("teacher", () => createTeacher(body), "Teacher added. They join when they sign up with that email.")}
+          onDecide={(ids, decision) =>
+            run("approve-" + (claims.groups.find((g) => g.claims.some((c) => ids.includes(c.id))) || {}).member_id,
+              () => decideClaims({ claim_ids: ids, decision }),
+              decision === "approve" ? "Approved." : "Declined.")
+          }
         />
       )}
       {tab === "sessions" && (
@@ -524,188 +532,8 @@ function SubjectsTab({ subjects, busy, onCreate }) {
   );
 }
 
-function TeachersTab({ teachers, classes, subjects, sessionId, busy, onCreate }) {
-  const [form, setForm] = useState({ full_name: "", email: "", phone: "", class_ids: [], subject_ids: [], form_class_ids: [] });
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  const toggle = (key, id) =>
-    setForm((current) => ({
-      ...current,
-      [key]: current[key].includes(id) ? current[key].filter((item) => item !== id) : [...current[key], id],
-    }));
-  const combinations = form.class_ids.length * form.subject_ids.length + form.form_class_ids.length;
-
-  return (
-    <>
-      <SectionCard>
-        <SectionTitle icon="badge" title="Teachers" note={`${teachers.length} on record`} />
-        {teachers.length === 0 ? (
-          <EmptyState icon="badge" title="No teachers yet">
-            Add a teacher below: their details, the classes and subjects they handle.
-          </EmptyState>
-        ) : (
-          <ul className="mt-3 divide-y divide-white/5">
-            {teachers.map((item) => (
-              <li key={item.id || item.email} className="py-2.5">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="truncate font-body-md text-body-md text-on-surface">
-                    {item.full_name || item.name || item.invited_email || item.email}
-                  </p>
-                  <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 font-label-sm text-label-sm text-on-surface-variant">
-                    {humanise(item.status || item.role || "invited")}
-                  </span>
-                </div>
-                <p className="mt-0.5 font-label-sm text-label-sm text-on-surface-variant">
-                  {(item.responsibilities || []).length
-                    ? item.responsibilities
-                        .map((duty) =>
-                          duty.kind === "form"
-                            ? `Form teacher, ${duty.class_name}`
-                            : `${duty.subject_name} · ${duty.class_name}`
-                        )
-                        .join(" · ")
-                    : "No classes or subjects assigned yet"}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </SectionCard>
-
-      <SectionCard>
-        <SectionTitle icon="person_add" title="Add a teacher" note="One form, one account" />
-        <form
-          className="mt-3 space-y-3"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            setMessage("");
-            setError("");
-            if (!form.full_name.trim() || !form.email.trim()) return;
-            if (!sessionId) {
-              setError("Create the academic session first, on the Sessions tab.");
-              return;
-            }
-            const ok = await onCreate({ ...form, session_id: sessionId, full_name: form.full_name.trim(), email: form.email.trim() });
-            if (ok) {
-              setMessage(`Saved. Share this activation code with ${form.full_name.trim()}: the teacher creates an account, then enters the code.`);
-              setForm({ full_name: "", email: "", phone: "", class_ids: [], subject_ids: [], form_class_ids: [] });
-            }
-          }}
-        >
-          <Field label="Teacher's name">
-            <input
-              className={inputClass}
-              value={form.full_name}
-              onChange={(event) => setForm((current) => ({ ...current, full_name: event.target.value }))}
-              placeholder="Mrs Ada Obi"
-            />
-          </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Email address">
-              <input
-                type="email"
-                className={inputClass}
-                value={form.email}
-                onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}
-                placeholder="ada@school.com"
-              />
-            </Field>
-            <Field label="Phone" hint="Optional.">
-              <input
-                className={inputClass}
-                value={form.phone}
-                onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))}
-                placeholder="0803..."
-              />
-            </Field>
-          </div>
-
-          <Field label="Classes they teach" hint="Tick every class they handle.">
-            {classes.length === 0 ? (
-              <p className="font-label-sm text-label-sm text-on-surface-variant">Add a class first.</p>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {classes.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => toggle("class_ids", item.id)}
-                    className={`rounded-full px-3 py-1.5 font-label-sm text-label-sm ${
-                      form.class_ids.includes(item.id)
-                        ? "bg-secondary text-on-secondary"
-                        : "border border-white/15 bg-white/[0.04] text-on-surface"
-                    }`}
-                  >
-                    {item.name}
-                  </button>
-                ))}
-              </div>
-            )}
-          </Field>
-
-          <Field label="Subjects they teach" hint="Tick every subject they teach.">
-            {subjects.length === 0 ? (
-              <p className="font-label-sm text-label-sm text-on-surface-variant">Add subjects first, on the Subjects tab.</p>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {subjects.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => toggle("subject_ids", item.id)}
-                    className={`rounded-full px-3 py-1.5 font-label-sm text-label-sm ${
-                      form.subject_ids.includes(item.id)
-                        ? "bg-secondary text-on-secondary"
-                        : "border border-white/15 bg-white/[0.04] text-on-surface"
-                    }`}
-                  >
-                    {item.name}
-                  </button>
-                ))}
-              </div>
-            )}
-          </Field>
-
-          <Field label="Form classes" hint="Tick any class where they are the form teacher.">
-            {classes.length === 0 ? null : (
-              <div className="flex flex-wrap gap-2">
-                {classes.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => toggle("form_class_ids", item.id)}
-                    className={`rounded-full px-3 py-1.5 font-label-sm text-label-sm ${
-                      form.form_class_ids.includes(item.id)
-                        ? "bg-secondary text-on-secondary"
-                        : "border border-white/15 bg-white/[0.04] text-on-surface"
-                    }`}
-                  >
-                    {item.name}
-                  </button>
-                ))}
-              </div>
-            )}
-          </Field>
-
-          {combinations > 0 && (
-            <p className="font-label-sm text-label-sm text-on-surface-variant">
-              This saves {combinations} responsibility{combinations === 1 ? "" : "ies"} under one teacher account.
-            </p>
-          )}
-          {error && <p className="rounded-xl bg-error-container px-3 py-2 font-body-sm text-body-sm text-on-error-container">{error}</p>}
-          {message && <Notice>{message}</Notice>}
-
-          <button
-            type="submit"
-            disabled={busy === "teacher" || !form.full_name.trim() || !form.email.trim()}
-            className="w-full rounded-xl bg-secondary px-4 py-2.5 font-label-md text-label-md text-on-secondary disabled:opacity-50"
-          >
-            {busy === "teacher" ? "Saving..." : "Save teacher"}
-          </button>
-        </form>
-      </SectionCard>
-    </>
-  );
+function TeachersTab() {
+  return null;
 }
 
 function SessionsTab({ sessions, terms, busy, onCreateSession, onCreateTerm }) {
