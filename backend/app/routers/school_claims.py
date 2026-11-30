@@ -11,7 +11,8 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from ..auth import get_supabase
 from ..school_schemas import ClaimDecision, TeacherClaimCreate
-from ..school_service import audit, first_row, now_iso, rows
+from ..school_service import audit
+from ..school_tenancy import first_row, rows
 from ..school_tenancy import SchoolContext, get_school_context, require_admin, require_teacher
 
 router = APIRouter(tags=["school-claims"])
